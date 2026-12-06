@@ -689,6 +689,7 @@ html{-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
       <button class="tb" id="btnWeek" title="Haftalık program (P)">📅 <span class="tx">Program</span></button>
       <button class="tb" id="btnTools" title="Öğretmen araçları (T)">🧰 <span class="tx">Araçlar</span></button>
       <button class="tb" id="btnKonu" title="Bu sınıfa bugün ne anlatacağım? (K)">📚 <span class="tx">Konu</span></button>
+      <button class="tb" id="btnSaatler" title="Ders saatleri: kaçıncı ders kaçta? (S)">🕘 <span class="tx">Saatler</span></button>
       <button class="tb" id="btnPlanim" title="Şu anki dersi Ders Planı’nda aç (D)">📘 <span class="tx">Ders Planım</span></button>
       <button class="tb" id="btnFocus" title="Sadece sayaç (O)">🎯 <span class="tx">Odak</span></button>
       <button class="tb" id="btnVoice" title="Sesli duyurular">🗣️</button>
@@ -2166,7 +2167,7 @@ function renderTimeline(r){
     if(c){count++;if(past)done++;}
     const st=c?`--c:${colorOf(c.c)};--ci:${inkOf(colorOf(c.c))};`:'';
     html+=`<div class="chip${c?'':' empty'}${c&&c.c.length>4?' ana':''}${past?' past':''}${cur?' now':''}" style="${st}--p:${pct}%" title="${esc(c?c.c+' • '+c.s:'Boş')}">
-      ${isOv(date,s.i)?'<span class="ov">🔁</span>':''}<small>${s.i+1}. ders</small><b>${c?esc(c.c):'—'}</b><em>${S.periods[s.i][0]}</em></div>`;
+      ${isOv(date,s.i)?'<span class="ov">🔁</span>':''}<small>${s.i+1}. ders</small><b>${c?esc(c.c):'—'}</b><em>${S.periods[s.i][0]}<i class="bitis">–${S.periods[s.i][1]}</i></em></div>`;
   });
   $('tl').innerHTML=html;
   $('tlSum').textContent=today?`${count} dersin var • ${done} tamamlandı`:`${count} ders`;
@@ -5807,7 +5808,7 @@ function dsAdimCiz(){ var x=dsAdimDers(), cls=x.cls, d=x.d, p=document.getElemen
 /* 📅 Bugünün dersleri sırayla → Ders Planı’na (dk_bugun): Ders Planı açılınca yalnız bugünkü dersleri 1-2-3-4 sırasıyla gösterir */
 function dsBugunYaz(){ try{ var r=lastR; if(!r||!r.segs) return; var today=r.wd<=4; if(!today) return; var date=r.d, out=[];
     r.segs.forEach(function(sg){ if(sg.t==='break'||sg.t==='lunch') return; var c=cellOn(date,sg.i); if(!c) return; var D=null; try{ D=kpDersler(c.c); }catch(e){}
-      out.push({sira:sg.i+1,bas:(S.periods[sg.i]||[])[0]||'',bit:(S.periods[sg.i]||[])[1]||'',sinif:c.c,ders:c.s||'',renk:colorOf(c.c),gecti:r.sec>=sg.b,simdi:r.seg===sg,
+      out.push({sira:sg.i+1,bas:(S.periods[sg.i]||[])[0]||'',bit:(S.periods[sg.i]||[])[1]||'',sinif:c.c,sb:c.sb||'',ders:c.s||'',renk:colorOf(c.c),gecti:r.sec>=sg.b,simdi:r.seg===sg,
         list:((D&&D.list)||[]).filter(function(x){ var t=String(c.s||'').toLocaleLowerCase('tr'), m=[]; if(/robot|kodlama/.test(t)) m.push('robokod'); if(/yapay/.test(t)) m.push('yz'); if(/satran/.test(t)) m.push('satranc'); if(/akıl|zek/.test(t)) m.push('akil'); if(/koç|kocluk/.test(t)) m.push('kocluk'); return !m.length||m.indexOf(x.k)>=0; }).map(function(x){ return {gi:x.gi,k:x.k,idx:x.idx,konu:x.konu,ad:x.ad,ik:x.ik,asama:x.asama}; })}); });
     var y=date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
     var js=JSON.stringify({tarih:y,dersler:out}); if(js!==dsBugunYaz._son){ dsBugunYaz._son=js; localStorage.setItem('dk_bugun',JSON.stringify({t:Date.now(),tarih:y,dersler:out})); } }catch(e){} }
@@ -6221,6 +6222,33 @@ function goc2(){ var bayrak=null; try{ bayrak=localStorage.getItem(GOC2); }catch
   metaYaz({t:degisti?Math.max(GOC2_T,((m&&m.t)||0)+1):Math.max(GOC2_T,(m&&m.t)||0),imza:imza(yerel()||yeni)});
   try{ localStorage.setItem(GOC2,'1'); }catch(e){} }
 
+/* ---- 03.12.2026: YENİ PROGRAM (Word: “03.12.2026 ders programı”) — 5 günün tamamı (bir kez; ders adları korunur) ----
+   Değişenler: Pzt 3. ders +5A · Salı 2. ders Ana Sınıfı B (6. dersten) · Salı 6. ders boş · Salı 7. ders 1A (Cuma 8’den) · Salı 8. ders 5A · Cuma 8. ders boş
+   Taşınan dersin adı eski yerinden gelir (5A Pzt 3 ← Salı 7 · 1A Salı 7 ← Cuma 8). */
+var GOC3='dk_prog_goc_20261203', GOC3_T=Date.UTC(2026,11,6,9,0,0);   /* 06.12.2026 12:00 (Türkiye) */
+var YENI3=[
+  ['','4A','5A','6A','2A','2A','1A','1A'],
+  ['','Ana Sınıfı B','5A','2A','3A','','1A','5A'],
+  ['','4A','4A','3A','3A','','7A','7A'],
+  ['','','','','','','6A','6A'],
+  ['','Ana Sınıfı A','8A','8A','','','','']];
+var KAYNAK3={'0,2':[1,6],'1,1':[1,5],'1,6':[4,7]};   /* yeni hücre ← eski [gün,ders] */
+function goc3(){ var bayrak=null; try{ bayrak=localStorage.getItem(GOC3); }catch(e){ return; } if(bayrak) return;
+  try{ if(!localStorage.getItem(GOC2)) localStorage.setItem(GOC2,'1'); }catch(e){}
+  var p=yerel(), periods=(p&&p.periods&&p.periods.length===8)?p.periods:VARS_SAAT, g0=p?kopya(p.grid):[], g=[], degisti=!p;
+  function bul(c,d){ for(var a=0;a<6;a++){ var dd=a===0?d:a-1; if(a>0&&dd===d) continue; var r=g0[dd]||[]; for(var i=0;i<r.length;i++){ var x=r[i]; if(x&&x.c===c) return kopya(x); } } return null; }
+  for(var d=0;d<5;d++){ var r=[], eski=g0[d]||[];
+    for(var i=0;i<periods.length;i++){ var ad=YENI3[d][i]||'', x=eski[i];
+      if(!ad){ r.push(null); continue; }
+      var a=sbAyir(ad), k=KAYNAK3[d+','+i], kx=k?((g0[k[0]]||[])[k[1]]):null, y;
+      if(kx&&kx.c===a.c) y=kopya(kx); else if(x&&x.c===a.c) y=kopya(x); else y=bul(a.c,d)||{c:a.c,s:SUBJ};
+      if(a.sb) y.sb=a.sb; else delete y.sb; r.push(y); }
+    if(kanon(r)!==kanon(g0[d])) degisti=true; g.push(r); }
+  var yeni={grid:g,periods:periods,ov:(p&&p.ov)||{}};
+  var m=metaOku(); if(degisti) uygula(yeni);
+  metaYaz({t:degisti?Math.max(GOC3_T,((m&&m.t)||0)+1):Math.max(GOC3_T,(m&&m.t)||0),imza:imza(yerel()||yeni)});
+  try{ localStorage.setItem(GOC3,'1'); }catch(e){} }
+
 /* ---- bulut ---- */
 async function baglan(){ if(K.fb) return K.fb; var V='https://www.gstatic.com/firebasejs/11.0.1/';
   var A=await import(V+'firebase-app.js'), F=await import(V+'firebase-firestore.js'), Au=await import(V+'firebase-auth.js');
@@ -6268,7 +6296,7 @@ async function dinle(){ if(K.dinliyor) return; try{ var fb=await baglan(); K.din
   }catch(e){ K.dinliyor=false; } }
 async function yokla(){ if(navigator.onLine===false) return; try{ var fb=await baglan(), sn=await fb.F.getDoc(fb.ref); karar(sn.exists()?sn.data():null); }catch(e){} if(!K.dinliyor) dinle(); }
 
-function basla(){ goc(); goc2();
+function basla(){ goc(); goc2(); goc3();
   setInterval(function(){ try{ yerelYakala(); }catch(e){} },2000);
   window.addEventListener('storage',function(e){ if(e.key===KEY) setTimeout(yerelYakala,50); });
   window.addEventListener('online',yokla);
@@ -7628,6 +7656,77 @@ window.HAYAT_KOPRU={"surum":1,"tarih":"2026-12-02","temalar":{"tablet":{"ad":"Ta
     var bv=d.querySelector('[data-v]'); if(bv) bv.onclick=function(){ var f=d.querySelector('[data-f]'); f.innerHTML='<iframe class="hk-film" allow="autoplay; fullscreen; encrypted-media" allowfullscreen src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(ov.v)+'?autoplay=1&rel=0&modestbranding=1&hl=tr'+(ov.dil==='en'?'&cc_load_policy=1&cc_lang_pref=tr':'')+'"></iframe>'; bv.style.display='none'; try{ f.scrollIntoView({block:'start'}); }catch(e){} };
     document.addEventListener('keydown',tus,true); document.body.appendChild(d); acik={kapat:kapat}; }
   window.HK_UI={surum:1,css:css,band:band,unite:unite,adim:adim,sec:sec,ogrVideo:ogrVideo,veliVideo:veliVideo,veliSatir:veliSatir,veliLinkler:veliLinkler,kutuHTML:kutuHTML,bagla:bagla,tahta:tahta,esc:esc};
+})();
+</script>
+<script id="dsSaatlerModul">
+/* ===== Ders Saati 27 — 🕘 DERS SAATLERİ (Barış, 6 Aralık 2026): “6. ders saat kaçta başlıyor?”
+   Anaokullarına gidip gelirken kafa karışmasın diye: üstte 🕘 Saatler düğmesi (kısayol S), dev yazılı tablo —
+   her ders numarası, başlangıç–bitiş, o gün hangi sınıf; ŞU AN ve SIRADAKİ ders vurgulu; gün sekmeleri (Pzt–Cum).
+   Alt şeritte artık bitiş saati de yazıyor (13:40–14:20). Telefonda konu kartı ekrandan taşmaz.
+   Yalnız EKLEME: önceki davranışlar aynen korunur. ===== */
+(function(){
+  var st=document.createElement('style');
+  st.textContent=
+   '.chip em .bitis{font-style:normal;font-weight:700;opacity:.85}'+
+   '.chip em{font-size:1.75vh!important;opacity:1!important;letter-spacing:-.2px;white-space:nowrap}'+
+   '@media (max-width:760px){.konuKart .kk-sat{flex-wrap:wrap!important}.konuKart{max-width:100%!important}.info{max-width:100%}.info .big,.info .subj,.info .meta,.info .kid,.info .trackLbl{max-width:100%;overflow-wrap:anywhere}}'+
+   '@media (max-width:560px){.top .tools{flex-wrap:nowrap!important;gap:3px!important}.top .tools .tb{padding-left:4px!important;padding-right:4px!important;min-width:0!important;flex:0 1 auto}}'+
+   '#meta{cursor:pointer}'+
+   '#dsSaatPanel{position:fixed;inset:0;z-index:2147482500;background:rgba(6,10,30,.92);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:2vh 2vw;font-family:inherit}'+
+   '#dsSaatPanel .sp{background:#0f172a;border:2px solid #38bdf8;border-radius:22px;color:#fff;width:min(980px,100%);max-height:96vh;overflow:auto;padding:18px 20px 16px;box-shadow:0 20px 60px rgba(0,0,0,.5)}'+
+   '#dsSaatPanel h2{margin:0;font-size:clamp(22px,3.2vh,34px);font-weight:900;display:flex;align-items:center;gap:10px}'+
+   '#dsSaatPanel .ust{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}'+
+   '#dsSaatPanel .kp{background:#ef4444;color:#fff;border:0;border-radius:14px;font-family:inherit;font-weight:900;font-size:clamp(16px,2.2vh,22px);line-height:1;padding:12px 16px;cursor:pointer;flex:none}'+
+   '#dsSaatPanel .gs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}'+
+   '#dsSaatPanel .gs button{flex:1;min-width:64px;border:1px solid #334155;background:#1e293b;color:#cbd5e1;border-radius:12px;padding:9px 6px;font-family:inherit;font-weight:800;font-size:clamp(15px,2.2vh,22px);line-height:1.1;cursor:pointer}'+
+   '#dsSaatPanel .gs button.on{background:#38bdf8;color:#0f172a;border-color:#38bdf8}'+
+   '#dsSaatPanel .ozet{font-size:clamp(15px,2.1vh,22px);font-weight:800;color:#fde68a;margin:0 0 10px;line-height:1.35}'+
+   '#dsSaatPanel .sr{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;margin:6px 0;background:#1e293b;border:2px solid transparent}'+
+   '#dsSaatPanel .sr .no{font-size:clamp(20px,3.3vh,36px);font-weight:900;min-width:3.6em}'+
+   '#dsSaatPanel .sr .sa{font-size:clamp(24px,4.4vh,48px);font-weight:900;letter-spacing:-.5px;font-variant-numeric:tabular-nums;white-space:nowrap}'+
+   '#dsSaatPanel .sr .sn{justify-self:end;font-size:clamp(17px,2.6vh,28px);font-weight:900;padding:6px 14px;border-radius:12px;background:#334155;white-space:nowrap}'+
+   '#dsSaatPanel .sr.bos .sn{background:transparent;color:#64748b;font-weight:700}'+
+   '#dsSaatPanel .sr.ogle{background:#3b2f0b;grid-template-columns:auto 1fr}'+
+   '#dsSaatPanel .sr.ogle .sa{font-size:clamp(18px,3vh,32px);color:#fde68a}'+
+   '#dsSaatPanel .sr.gecti{opacity:.45}'+
+   '#dsSaatPanel .sr.simdi{border-color:#f59e0b;background:#422006;box-shadow:0 0 0 3px rgba(245,158,11,.25)}'+
+   '#dsSaatPanel .sr.sira{border-color:#22c55e}'+
+   '#dsSaatPanel .et{display:inline-block;font-size:.5em;font-weight:900;padding:3px 8px;border-radius:999px;margin-left:8px;vertical-align:middle;background:#f59e0b;color:#111}'+
+   '#dsSaatPanel .sr.sira .et{background:#22c55e}'+
+   '#dsSaatPanel .alt{margin-top:10px;font-size:13px;color:#94a3b8}'+
+   '@media (max-width:560px){#dsSaatPanel{padding:0}#dsSaatPanel .sp{border-radius:0;max-height:100vh;height:100%;padding:14px 12px}#dsSaatPanel .sr{gap:8px;padding:9px 10px}#dsSaatPanel .sr .no{min-width:0;font-size:19px}#dsSaatPanel .sr .sa{font-size:25px}#dsSaatPanel .sr .sn{font-size:17px;padding:5px 9px}}';
+  document.head.appendChild(st);
+  var GUN=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma'], GK=['Pzt','Salı','Çar','Per','Cuma'];
+  function dk(t){ var m=String(t||'').match(/(\d+):(\d+)/); return m?(+m[1])*60+(+m[2]):-1; }
+  function e(x){ return String(x==null?'':x).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function prog(){ try{ return {p:S.periods,hucre:function(d,i){ return cellOn(d,i); }}; }catch(x){ var o=null; try{ o=JSON.parse(localStorage.getItem('barisDersSaati.v1')||'null'); }catch(y){} return {p:(o&&o.periods)||[],hucre:function(d,i){ var w=d.getDay()-1; return (o&&o.grid&&o.grid[w]&&o.grid[w][i])||null; }}; } }
+  function sinifAd(c){ return c?(c.c+(c.sb&&!new RegExp('\\s'+c.sb+'$').test(c.c)?' '+c.sb:'')):''; }
+  var secGun=null;
+  function ciz(){ var P=document.getElementById('dsSaatPanel'); if(!P) return; var n=new Date(), bugunW=n.getDay()-1, w=(secGun==null)?((bugunW>=0&&bugunW<=4)?bugunW:0):secGun;
+    var d=new Date(n); d.setHours(12,0,0,0); d.setDate(d.getDate()+(w-((bugunW>=0&&bugunW<=4)?bugunW:(bugunW<0?-1:-2)))); 
+    var bugunMu=(w===bugunW), simdi=n.getHours()*60+n.getMinutes(), g=prog(), satir='', simdiNo=-1, siraNo=-1, ozet='';
+    g.p.forEach(function(pr,i){ var b=dk(pr[0]), s2=dk(pr[1]); if(bugunMu&&simdi>=b&&simdi<s2) simdiNo=i; if(bugunMu&&siraNo<0&&simdi<b&&g.hucre(d,i)) siraNo=i; });
+    g.p.forEach(function(pr,i){ var c=g.hucre(d,i), b=dk(pr[0]), s2=dk(pr[1]), sn=c?sinifAd(c):'boş';
+      if(i>0){ var oncekiBit=dk(g.p[i-1][1]); if(b-oncekiBit>=20) satir+='<div class="sr ogle'+(bugunMu&&simdi>=b?' gecti':'')+(bugunMu&&simdi>=oncekiBit&&simdi<b?' simdi':'')+'"><div class="no">🍽️</div><div class="sa">Öğle arası '+e(g.p[i-1][1])+' – '+e(pr[0])+'</div></div>'; }
+      var k=(bugunMu&&simdi>=s2)?' gecti':''; if(i===simdiNo) k=' simdi'; else if(i===siraNo) k=' sira';
+      satir+='<div class="sr'+(c?'':' bos')+k+'"><div class="no">'+(i+1)+'. ders'+(i===simdiNo?'<span class="et">ŞİMDİ</span>':i===siraNo?'<span class="et">SIRADA</span>':'')+'</div><div class="sa">'+e(pr[0])+' – '+e(pr[1])+'</div><div class="sn">'+e(sn)+'</div></div>'; });
+    if(bugunMu){ if(simdiNo>=0){ var c0=g.hucre(d,simdiNo); ozet='⏰ Şu an '+(simdiNo+1)+'. ders ('+g.p[simdiNo][0]+'–'+g.p[simdiNo][1]+')'+(c0?' · '+sinifAd(c0):' · boş'); } else ozet='⏰ Şu an ders saati değil';
+      if(siraNo>=0){ var c1=g.hucre(d,siraNo); ozet+=' — sıradaki: '+(siraNo+1)+'. ders '+g.p[siraNo][0]+' · '+sinifAd(c1)+' ('+Math.max(0,dk(g.p[siraNo][0])-simdi)+' dk sonra)'; } }
+    else { var say=0; g.p.forEach(function(pr,i){ if(g.hucre(d,i)) say++; }); ozet=GUN[w]+': '+say+' ders'+(say?' · ilk ders '+(function(){ for(var i=0;i<g.p.length;i++){ if(g.hucre(d,i)) return (i+1)+'. ders '+g.p[i][0]; } return ''; })():''); }
+    P.querySelector('.gs').innerHTML=GK.map(function(x,i){ return '<button data-g="'+i+'" class="'+(i===w?'on':'')+'">'+x+(i===bugunW?' •':'')+'</button>'; }).join('');
+    P.querySelector('.ozet').textContent=ozet; P.querySelector('.liste').innerHTML=satir; }
+  function kapat(){ var P=document.getElementById('dsSaatPanel'); if(P) P.remove(); clearInterval(kapat.z); document.removeEventListener('keydown',tus,true); }
+  function tus(ev){ if(ev.key==='Escape'){ ev.stopPropagation(); ev.preventDefault(); kapat(); } }
+  function ac(){ if(document.getElementById('dsSaatPanel')){ kapat(); return; } secGun=null;
+    var P=document.createElement('div'); P.id='dsSaatPanel'; P.setAttribute('role','dialog'); P.setAttribute('aria-label','Ders saatleri');
+    P.innerHTML='<div class="sp"><div class="ust"><h2>🕘 Ders saatleri</h2><button class="kp" title="Kapat (Esc)">✕ Kapat</button></div><div class="gs"></div><div class="ozet"></div><div class="liste"></div><div class="alt">Saatleri değiştirmek için ⚙️ Ayarlar → Ders saatleri. Esc ya da boş yere dokun: kapanır.</div></div>';
+    P.addEventListener('click',function(ev){ if(ev.target===P||ev.target.closest('.kp')){ kapat(); return; } var b=ev.target.closest('[data-g]'); if(b){ secGun=+b.getAttribute('data-g'); ciz(); } });
+    document.body.appendChild(P); document.addEventListener('keydown',tus,true); ciz(); kapat.z=setInterval(ciz,20000); }
+  window.dsSaatlerAc=ac;
+  function bagla(){ var b=document.getElementById('btnSaatler'); if(b&&!b.__ds){ b.__ds=1; b.addEventListener('click',function(ev){ ev.stopPropagation(); ac(); }); } var m=document.getElementById('meta'); if(m&&!m.__ds){ m.__ds=1; m.title='Dokun: bütün ders saatleri'; m.addEventListener('click',function(ev){ ev.stopPropagation(); ac(); }); } }
+  bagla(); setTimeout(bagla,1500);
+  document.addEventListener('keydown',function(ev){ if(ev.repeat) return; if((ev.key==='s'||ev.key==='S')&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey){ var t=ev.target, tag=(t&&t.tagName)||''; if(/INPUT|TEXTAREA|SELECT/.test(tag)||(t&&t.isContentEditable)) return; ac(); } });
+  try{ if(window.ZSTD_AYAR){ window.ZSTD_AYAR.surum='27'; window.ZSTD_AYAR.yenilikler=(window.ZSTD_AYAR.yenilikler||[]).concat(['🕘 Ders saatleri: üstte “Saatler” düğmesi (S) — kaçıncı ders kaçta, şu an ve sıradaki ders büyük yazıyla, gün gün','🗓️ 03.12.2026 programı yüklendi (Pzt 3. ders 5A · Salı 2. ders Ana Sınıfı B · Salı 7. ders 1A · Salı 8. ders 5A · Cuma 8. ders boş)','⏱️ Alt şeritte bitiş saati de yazıyor (13:40–14:20)','📱 Telefonda konu kartı artık ekrandan taşmıyor']); } }catch(x){}
 })();
 </script>
 </body>
