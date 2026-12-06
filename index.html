@@ -1943,6 +1943,14 @@ html{-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 
 </script>
 <script>
+/* Ders Saati 28 — 🛡️ güncel nöbet çizelgesi (6 Aralık 2026, Değişim Koleji sabit çizelge): Barış → Pazartesi 3. Kat, Çarşamba Arka Bahçe (Perşembe nöbeti kalktı).
+   Uygulama açılmadan ÖNCE kayda bir kez yazılır; sonra 🧰 Araçlar → Nöbet’ten değiştirilebilir. */
+(function(){ try{ if(localStorage.getItem('dk_nobet_goc_20261206')) return; var o=JSON.parse(localStorage.getItem('barisDersSaati.v1')||'null');
+  if(o&&typeof o==='object'){ o.duty={places:['Ön Bahçe','3. Kat','4. Kat','Arka Bahçe'],table:[['Necmettin h.','Barış h.','Nurbanu h.','Gülay h.'],['Ayça h.','Kamuran h.','Selanur h.','Erva h.'],['Nurbanu h.','Derya h.','Uğur h.','Barış h.'],['Kamuran h.','Tuncay h.','Uğur h.','Gamze h.'],['Derya h.','Erva h.','Gamze h.','Gülay h.']]};
+    localStorage.setItem('barisDersSaati.v1',JSON.stringify(o)); }
+  localStorage.setItem('dk_nobet_goc_20261206','1'); }catch(e){} })();
+</script>
+<script>
 (function(){
 'use strict';
 const KEY='barisDersSaati.v1';
@@ -1972,10 +1980,10 @@ const DEFAULT={
   shift:6, celebrate:true, stars:{}, bdays:{}, bg:'illuzyon', musicWhen:'end', musicVol:.6, musicMax:25, music:{}, noiseGuard:false, ngLimit:60, ngHold:3, ngLesson:true, ngLight:false, ngCool:45,
   voice:true, v5:true, v1:true, v10:false, vEnd:true, vStart:true, vDuty:true, bellType:'klasik', voiceRate:0.95, voiceName:'',
   duty:{places:['Ön Bahçe','3. Kat','4. Kat','Arka Bahçe'],table:[
-    ['Necmettin h.','Tuncay h.','Nurbanu h.','Gülay h.'],
+    ['Necmettin h.','Barış h.','Nurbanu h.','Gülay h.'],
     ['Ayça h.','Kamuran h.','Selanur h.','Erva h.'],
     ['Nurbanu h.','Derya h.','Uğur h.','Barış h.'],
-    ['Kamuran h.','Barış h.','Uğur h.','Gamze h.'],
+    ['Kamuran h.','Tuncay h.','Uğur h.','Gamze h.'],
     ['Derya h.','Erva h.','Gamze h.','Gülay h.']]}
 };
 
@@ -7700,6 +7708,12 @@ window.HAYAT_KOPRU={"surum":1,"tarih":"2026-12-02","temalar":{"tablet":{"ad":"Ta
   function dk(t){ var m=String(t||'').match(/(\d+):(\d+)/); return m?(+m[1])*60+(+m[2]):-1; }
   function e(x){ return String(x==null?'':x).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function prog(){ try{ return {p:S.periods,hucre:function(d,i){ return cellOn(d,i); }}; }catch(x){ var o=null; try{ o=JSON.parse(localStorage.getItem('barisDersSaati.v1')||'null'); }catch(y){} return {p:(o&&o.periods)||[],hucre:function(d,i){ var w=d.getDay()-1; return (o&&o.grid&&o.grid[w]&&o.grid[w][i])||null; }}; } }
+  function nn(x){ return String(x||'').toLocaleLowerCase('tr').replace(/ı/g,'i').replace(/ş/g,'s').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ö/g,'o').replace(/ç/g,'c').replace(/[^a-z0-9]+/g,' ').trim(); }
+  function nobetBul(d){ var o=null; try{ o=JSON.parse(localStorage.getItem('barisDersSaati.v1')||'null'); }catch(x){} if(!o||!o.duty) return ''; var w=d.getDay()-1; if(w<0||w>4) return '';
+    var dk=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'), ov=o.dutyOv&&o.dutyOv[dk]; if(ov) return ov==='none'?'':ov;
+    var ben=nn(o.me||'Barış').split(' ')[0]; if(!ben) return ''; var out=[];
+    (o.duty.table[w]||[]).forEach(function(c,i){ if(String(c||'').split(/,|\/|\+|&| ve /).some(function(x){ return nn(x).split(' ').indexOf(ben)>=0; })) out.push(o.duty.places[i]); });
+    return out.join(' + '); }
   function sinifAd(c){ return c?(c.c+(c.sb&&!new RegExp('\\s'+c.sb+'$').test(c.c)?' '+c.sb:'')):''; }
   var secGun=null;
   function ciz(){ var P=document.getElementById('dsSaatPanel'); if(!P) return; var n=new Date(), bugunW=n.getDay()-1, w=(secGun==null)?((bugunW>=0&&bugunW<=4)?bugunW:0):secGun;
@@ -7710,10 +7724,11 @@ window.HAYAT_KOPRU={"surum":1,"tarih":"2026-12-02","temalar":{"tablet":{"ad":"Ta
       if(i>0){ var oncekiBit=dk(g.p[i-1][1]); if(b-oncekiBit>=20) satir+='<div class="sr ogle'+(bugunMu&&simdi>=b?' gecti':'')+(bugunMu&&simdi>=oncekiBit&&simdi<b?' simdi':'')+'"><div class="no">🍽️</div><div class="sa">Öğle arası '+e(g.p[i-1][1])+' – '+e(pr[0])+'</div></div>'; }
       var k=(bugunMu&&simdi>=s2)?' gecti':''; if(i===simdiNo) k=' simdi'; else if(i===siraNo) k=' sira';
       satir+='<div class="sr'+(c?'':' bos')+k+'"><div class="no">'+(i+1)+'. ders'+(i===simdiNo?'<span class="et">ŞİMDİ</span>':i===siraNo?'<span class="et">SIRADA</span>':'')+'</div><div class="sa">'+e(pr[0])+' – '+e(pr[1])+'</div><div class="sn">'+e(sn)+'</div></div>'; });
-    if(bugunMu){ if(simdiNo>=0){ var c0=g.hucre(d,simdiNo); ozet='⏰ Şu an '+(simdiNo+1)+'. ders ('+g.p[simdiNo][0]+'–'+g.p[simdiNo][1]+')'+(c0?' · '+sinifAd(c0):' · boş'); } else ozet='⏰ Şu an ders saati değil';
+    if(bugunMu){ if(simdiNo>=0){ var c0=g.hucre(d,simdiNo); ozet='⏰ Şu an '+(simdiNo+1)+'. ders ('+g.p[simdiNo][0]+'–'+g.p[simdiNo][1]+')'+(c0?' · '+sinifAd(c0):' · boş'); } else { var ara=''; for(var q=1;q<g.p.length;q++){ var bb=dk(g.p[q-1][1]), ee=dk(g.p[q][0]); if(simdi>=bb&&simdi<ee){ ara=(ee-bb>=20)?'🍽️ Şu an öğle arası':'☕ Şu an teneffüs'; break; } } ozet=ara||'⏰ Şu an ders saati değil'; }
       if(siraNo>=0){ var c1=g.hucre(d,siraNo); ozet+=' — sıradaki: '+(siraNo+1)+'. ders '+g.p[siraNo][0]+' · '+sinifAd(c1)+' ('+Math.max(0,dk(g.p[siraNo][0])-simdi)+' dk sonra)'; } }
     else { var say=0; g.p.forEach(function(pr,i){ if(g.hucre(d,i)) say++; }); ozet=GUN[w]+': '+say+' ders'+(say?' · ilk ders '+(function(){ for(var i=0;i<g.p.length;i++){ if(g.hucre(d,i)) return (i+1)+'. ders '+g.p[i][0]; } return ''; })():''); }
     P.querySelector('.gs').innerHTML=GK.map(function(x,i){ return '<button data-g="'+i+'" class="'+(i===w?'on':'')+'">'+x+(i===bugunW?' •':'')+'</button>'; }).join('');
+    try{ var nb=nobetBul(d); ozet+=nb?'  ·  🛡️ Nöbet: '+nb:''; }catch(x){}
     P.querySelector('.ozet').textContent=ozet; P.querySelector('.liste').innerHTML=satir; }
   function kapat(){ var P=document.getElementById('dsSaatPanel'); if(P) P.remove(); clearInterval(kapat.z); document.removeEventListener('keydown',tus,true); }
   function tus(ev){ if(ev.key==='Escape'){ ev.stopPropagation(); ev.preventDefault(); kapat(); } }
@@ -7726,7 +7741,7 @@ window.HAYAT_KOPRU={"surum":1,"tarih":"2026-12-02","temalar":{"tablet":{"ad":"Ta
   function bagla(){ var b=document.getElementById('btnSaatler'); if(b&&!b.__ds){ b.__ds=1; b.addEventListener('click',function(ev){ ev.stopPropagation(); ac(); }); } var m=document.getElementById('meta'); if(m&&!m.__ds){ m.__ds=1; m.title='Dokun: bütün ders saatleri'; m.addEventListener('click',function(ev){ ev.stopPropagation(); ac(); }); } }
   bagla(); setTimeout(bagla,1500);
   document.addEventListener('keydown',function(ev){ if(ev.repeat) return; if((ev.key==='s'||ev.key==='S')&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey){ var t=ev.target, tag=(t&&t.tagName)||''; if(/INPUT|TEXTAREA|SELECT/.test(tag)||(t&&t.isContentEditable)) return; ac(); } });
-  try{ if(window.ZSTD_AYAR){ window.ZSTD_AYAR.surum='27'; window.ZSTD_AYAR.yenilikler=(window.ZSTD_AYAR.yenilikler||[]).concat(['🕘 Ders saatleri: üstte “Saatler” düğmesi (S) — kaçıncı ders kaçta, şu an ve sıradaki ders büyük yazıyla, gün gün','🗓️ 03.12.2026 programı yüklendi (Pzt 3. ders 5A · Salı 2. ders Ana Sınıfı B · Salı 7. ders 1A · Salı 8. ders 5A · Cuma 8. ders boş)','⏱️ Alt şeritte bitiş saati de yazıyor (13:40–14:20)','📱 Telefonda konu kartı artık ekrandan taşmıyor']); } }catch(x){}
+  try{ if(window.ZSTD_AYAR){ window.ZSTD_AYAR.surum='28'; window.ZSTD_AYAR.yenilikler=(window.ZSTD_AYAR.yenilikler||[]).concat(['🛡️ Güncel nöbet çizelgesi: Pazartesi 3. Kat, Çarşamba Arka Bahçe (Perşembe nöbeti yok); Saatler panelinde günün nöbeti de yazıyor','🕘 Ders saatleri: üstte “Saatler” düğmesi (S) — kaçıncı ders kaçta, şu an ve sıradaki ders büyük yazıyla, gün gün','🗓️ 03.12.2026 programı yüklendi (Pzt 3. ders 5A · Salı 2. ders Ana Sınıfı B · Salı 7. ders 1A · Salı 8. ders 5A · Cuma 8. ders boş)','⏱️ Alt şeritte bitiş saati de yazıyor (13:40–14:20)','📱 Telefonda konu kartı artık ekrandan taşmıyor']); } }catch(x){}
 })();
 </script>
 </body>
