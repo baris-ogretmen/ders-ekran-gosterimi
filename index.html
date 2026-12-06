@@ -7738,10 +7738,24 @@ window.HAYAT_KOPRU={"surum":1,"tarih":"2026-12-02","temalar":{"tablet":{"ad":"Ta
     P.addEventListener('click',function(ev){ if(ev.target===P||ev.target.closest('.kp')){ kapat(); return; } var b=ev.target.closest('[data-g]'); if(b){ secGun=+b.getAttribute('data-g'); ciz(); } });
     document.body.appendChild(P); document.addEventListener('keydown',tus,true); ciz(); kapat.z=setInterval(ciz,20000); }
   window.dsSaatlerAc=ac;
+  /* Ders Saati 29 — ☁️ SON DERS BİTİNCE HATIRLATMAYI TAHTA KENDİSİ HAZIRLASIN (Barış: "beni hiç uğraştırmadan")
+     Günün son dersi bitince (ve sonraki 3 saat içinde tahta açıksa) Ders Planı arka planda görünmeden açılır;
+     yarının hatırlatmasını hazırlar, velilere 18:45'te açılır. Günde bir kez; GitHub görevi ve Cloudflare tetiği yedek olarak kalır. */
+  function sonDersBitti(){ try{ var o=JSON.parse(localStorage.getItem('barisDersSaati.v1')||'null'); if(!o||!o.grid||!o.periods) return null; var n=new Date(), w=n.getDay()-1; if(w<0||w>4) return null;
+    var r=o.grid[w]||[], son=-1; for(var i=0;i<r.length;i++){ if(r[i]) son=i; } if(son<0) return null; var bit=dk(o.periods[son][1]); return {bit:bit,su:n.getHours()*60+n.getMinutes()}; }catch(x){ return null; } }
+  function otoTetik(){ try{ if(document.getElementById('dsOtoTetikIf')||document.getElementById('dsPlanIf')) return; var b=sonDersBitti(); if(!b||b.su<b.bit||b.su>b.bit+180) return;
+    var n=new Date(), k='ds_oto_tetik_'+n.getFullYear()+'-'+(n.getMonth()+1)+'-'+n.getDate(), say=+(localStorage.getItem(k)||0); if(say>=2) return;
+    var son=+(localStorage.getItem('ds_oto_tetik_son')||0); if(Date.now()-son<25*60000) return;
+    localStorage.setItem(k,String(say+1)); localStorage.setItem('ds_oto_tetik_son',String(Date.now()));
+    var f=document.createElement('iframe'); f.id='dsOtoTetikIf'; f.setAttribute('sandbox','allow-scripts allow-same-origin'); f.setAttribute('aria-hidden','true'); f.tabIndex=-1;
+    f.style.cssText='position:fixed;left:-10000px;top:0;width:900px;height:700px;opacity:0;pointer-events:none;border:0';
+    f.src=location.origin+'/ders-planim/#tahta-tazele'; document.body.appendChild(f);
+    setTimeout(function(){ try{ f.remove(); }catch(x){} },20000); }catch(x){} }
+  if(!/oto|mini/i.test(location.hash||'')){ setTimeout(otoTetik,15000); setInterval(otoTetik,60000); }
   function bagla(){ var b=document.getElementById('btnSaatler'); if(b&&!b.__ds){ b.__ds=1; b.addEventListener('click',function(ev){ ev.stopPropagation(); ac(); }); } var m=document.getElementById('meta'); if(m&&!m.__ds){ m.__ds=1; m.title='Dokun: bütün ders saatleri'; m.addEventListener('click',function(ev){ ev.stopPropagation(); ac(); }); } }
   bagla(); setTimeout(bagla,1500);
   document.addEventListener('keydown',function(ev){ if(ev.repeat) return; if((ev.key==='s'||ev.key==='S')&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey){ var t=ev.target, tag=(t&&t.tagName)||''; if(/INPUT|TEXTAREA|SELECT/.test(tag)||(t&&t.isContentEditable)) return; ac(); } });
-  try{ if(window.ZSTD_AYAR){ window.ZSTD_AYAR.surum='28'; window.ZSTD_AYAR.yenilikler=(window.ZSTD_AYAR.yenilikler||[]).concat(['🛡️ Güncel nöbet çizelgesi: Pazartesi 3. Kat, Çarşamba Arka Bahçe (Perşembe nöbeti yok); Saatler panelinde günün nöbeti de yazıyor','🕘 Ders saatleri: üstte “Saatler” düğmesi (S) — kaçıncı ders kaçta, şu an ve sıradaki ders büyük yazıyla, gün gün','🗓️ 03.12.2026 programı yüklendi (Pzt 3. ders 5A · Salı 2. ders Ana Sınıfı B · Salı 7. ders 1A · Salı 8. ders 5A · Cuma 8. ders boş)','⏱️ Alt şeritte bitiş saati de yazıyor (13:40–14:20)','📱 Telefonda konu kartı artık ekrandan taşmıyor']); } }catch(x){}
+  try{ if(window.ZSTD_AYAR){ window.ZSTD_AYAR.surum='29'; window.ZSTD_AYAR.yenilikler=(window.ZSTD_AYAR.yenilikler||[]).concat(['☁️ Son ders bitince tahta, yarının veli hatırlatmasını arka planda kendisi hazırlar (18:45’te açılır); Ders Planı’nı açmana gerek yok','🛡️ Güncel nöbet çizelgesi: Pazartesi 3. Kat, Çarşamba Arka Bahçe (Perşembe nöbeti yok); Saatler panelinde günün nöbeti de yazıyor','🕘 Ders saatleri: üstte “Saatler” düğmesi (S) — kaçıncı ders kaçta, şu an ve sıradaki ders büyük yazıyla, gün gün','🗓️ 03.12.2026 programı yüklendi (Pzt 3. ders 5A · Salı 2. ders Ana Sınıfı B · Salı 7. ders 1A · Salı 8. ders 5A · Cuma 8. ders boş)','⏱️ Alt şeritte bitiş saati de yazıyor (13:40–14:20)','📱 Telefonda konu kartı artık ekrandan taşmıyor']); } }catch(x){}
 })();
 </script>
 </body>
