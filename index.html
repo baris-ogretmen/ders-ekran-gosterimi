@@ -7859,7 +7859,8 @@ window.HAYAT_KOPRU={"surum":1,"tarih":"2026-12-02","temalar":{"tablet":{"ad":"Ta
     var r=(w>=0&&w<=4)?(o.grid[w]||[]):[], son=-1; for(var i=0;i<r.length;i++){ if(r[i]) son=i; } var bit=son<0?15*60:dk(o.periods[son][1]); /* ders yoksa (hafta sonu dahil) 15:00 — Pazar telefondan bir kez açmak yeterli */ return {bit:bit,su:n.getHours()*60+n.getMinutes()}; }catch(x){ return null; } }
   function otoTetik(){ try{ if(document.getElementById('dsOtoTetikIf')||document.getElementById('dsPlanIf')) return; var b=sonDersBitti(); if(!b) return; var n0=new Date(), hi=n0.getDay()>=1&&n0.getDay()<=5, sk='ds_oto_sabah_'+n0.getFullYear()+'-'+(n0.getMonth()+1)+'-'+n0.getDate();
     /* Ders Saati 39: sabah 05:30–08:30 açılınca da bir kez bakar (dün akşamki hatırlatma kaçtıysa sabah telafisi); akşam 21:30'dan sonra hazırlamaz (gece bildirimi olmasın) */
-    var sabah=false; if(hi&&b.su>=330&&b.su<=510&&!localStorage.getItem(sk)){ localStorage.setItem(sk,'1'); sabah=true; } else if(b.su<b.bit||b.su>21*60+30) return;
+    var sabah=false, ak='ds_oto_aksam_'+n0.getFullYear()+'-'+(n0.getMonth()+1)+'-'+n0.getDate(), ag=n0.getDay()<=4; /* Ders Saati 43: akşam 18:46–21:30 arası bir kez daha — bekleme odasındaki hatırlatmayı 18:45'te velilere açar */
+    if(hi&&b.su>=330&&b.su<=510&&!localStorage.getItem(sk)){ localStorage.setItem(sk,'1'); sabah=true; } else if(ag&&b.su>=18*60+46&&b.su<=21*60+30&&!localStorage.getItem(ak)){ localStorage.setItem(ak,'1'); sabah=true; } else if(b.su<b.bit||b.su>21*60+30) return;
     if(!sabah){ var n=new Date(), k='ds_oto_tetik_'+n.getFullYear()+'-'+(n.getMonth()+1)+'-'+n.getDate(), say=+(localStorage.getItem(k)||0); if(say>=2) return;
     var son=+(localStorage.getItem('ds_oto_tetik_son')||0); if(Date.now()-son<25*60000) return;
     localStorage.setItem(k,String(say+1)); localStorage.setItem('ds_oto_tetik_son',String(Date.now())); }
@@ -7875,6 +7876,7 @@ window.HAYAT_KOPRU={"surum":1,"tarih":"2026-12-02","temalar":{"tablet":{"ad":"Ta
   try{ if(window.ZSTD_AYAR){ window.ZSTD_AYAR.surum='39'; window.ZSTD_AYAR.yenilikler=(window.ZSTD_AYAR.yenilikler||[]).concat(['🧠 Yapay Zekâ derslerinin yeni üniteleri (Derslerimde Yapay Zekâ, ChatGPT · Gemini · Claude, İyi soru sormak…) için “Dersin özü” ve Hayata Köprü eklendi','🌅 Sabah 05:30–08:30 açılınca dünkü hatırlatma kaçtıysa telafi eder; 21:30’dan sonra hatırlatma hazırlamaz']); } }catch(e){}
   try{ if(window.ZSTD_AYAR){ window.ZSTD_AYAR.surum='40'; window.ZSTD_AYAR.yenilikler=(window.ZSTD_AYAR.yenilikler||[]).concat(['💻 Bilgisayar, tablet ve akıllı tahta kullanımı ünitesinin “Dersin özü” ve Hayata Köprü bağlantısı eklendi']); } }catch(e){}
   try{ if(window.ZSTD_AYAR){ window.ZSTD_AYAR.surum='42'; window.ZSTD_AYAR.yenilikler=(window.ZSTD_AYAR.yenilikler||[]).concat(['🔁 Daha önce işlenen konu “Daha önce işlendi” diye yazar; İşledim sıradaki konuyu işaretler, aynı konu iki kez işlenmez','✅ Alt şeritte bir ders yalnız o ders başladıktan sonra “İşledim” denince İşlendi görünür; başlamamış dersler asla işlendi görünmez','⏳ Henüz başlamamış dersin “İşledim”i uyarır, işaretlemez']); } }catch(e){}
+  try{ if(window.ZSTD_AYAR){ window.ZSTD_AYAR.surum='43'; window.ZSTD_AYAR.yenilikler=(window.ZSTD_AYAR.yenilikler||[]).concat(['⏳ Akşam 18:46’dan sonra açıkken bekleyen hatırlatmayı velilere açar (Ders Planı bekleme odası)']); } }catch(e){}
 })();
 </script>
 <script id="esnekNotModul">
