@@ -3630,23 +3630,29 @@ function islGunGuncelle(ilr){ var gor=oku('dk_isl_gor',null), gun=oku('dk_isl_gu
 /* başka cihaz/uygulamanın verdiği tarih: Ders Programım + Yıllık Plan zaman damgası → EN YENİSİ */
 function disTarih(key){ var a=''; var dp=oku('dp_ilr_tarih',{}); if(dp[key]) a=String(dp[key]).slice(0,10); var z=oku('zstd_bs_ts_dk_ilr',{})[key]; if(z&&z.t>1){ var b=gunStr(z.t); if(b>a) a=b; } return a; }
 function islTarihi(key,gun){ return disTarih(key)||gun[key]||''; }
+/* Ders Saati 42: bugünkü işaret BU dersin (ya da aynı gün bu sınıfın daha önceki aynı dersinin) içinde mi yapıldı? Değilse “erken” (ders başlamadan düşmüş) */
+function erkenMi(cls,gi,k,idx,key,bug){ var sonuc={erken:false,konu:''}; try{ var sl=(typeof kpSlot==='function')?kpSlot(cls):null, R=(typeof lastR!=='undefined')?lastR:null; if(!sl||!R||!R.segs||!sl.d||vbGunKey(sl.d)!==bug) return sonuc;
+    var sg=R.segs.filter(function(x){ return x.t!=='break'&&x.t!=='lunch'&&x.i===sl.i; })[0]; if(!sg) return sonuc;
+    var d0=new Date(sl.d); d0.setHours(0,0,0,0); var bas=d0.getTime()+sg.a*1000, mk=0;
+    try{ var ve=vbGet().filter(function(x){ return x.tarih===bug&&x.gi==gi&&x.k===k&&x.idx==idx; }); if(ve.length){ mk=Math.max.apply(null,ve.map(function(x){ return +x.isl||+x.ts||0; })); sonuc.konu=ve[ve.length-1].konu||''; } }catch(_){}
+    if(!mk){ var z=oku('zstd_bs_ts_dk_ilr',{})[key]; if(z&&z.t>1&&gunStr(z.t)===bug) mk=z.t; }
+    var onceki=R.segs.some(function(x){ if(x.t==='break'||x.t==='lunch'||x.a>=sg.a) return false; var c0=cellOn(sl.d,x.i); return c0&&c0.c===cls&&vbDersKs(c0.s,sl.d).indexOf(k)>=0&&(!mk||mk>=d0.getTime()+x.a*1000); });
+    sonuc.erken=!onceki&&(sl.durum==='sirada'||(mk>0&&mk<bas)); }catch(_){} return sonuc; }
 if(typeof kpDersler==='function'){
   var _kpDerslerV14=kpDersler;
   kpDersler=function(cls){ var D=_kpDerslerV14.apply(this,arguments); try{ if(!D||!D.list||!D.list.length) return D;
-    var ilr=oku('dk_ilr',{}), gun=islGunGuncelle(ilr), bug=bugunStr(), deg=false;
+    var ilr=oku('dk_ilr',{}), gun=islGunGuncelle(ilr), bug=bugunStr(), deg=false, tazele=false;
     var L=D.list.map(function(e){ if(!e||e.gi==null||!e.k||e.idx==null) return e; var key=e.gi+'|'+e.k+'|'+e.idx;
-      if(!(ilr[e.gi]&&ilr[e.gi][e.k]&&ilr[e.gi][e.k][e.idx])) return e;
-      var t=islTarihi(key,gun); if(t&&t>=bug){                     /* bugün işlendi → aynen (✅) */
-        /* Ders Saati 41: ama bu sınıfın dersi daha başlamadıysa ya da işaret ders başlamadan önce düştüyse ✅ sayılmaz — konu işlenmemiş gibi görünür */
-        try{ var sl=(typeof kpSlot==='function')?kpSlot(cls):null, R=(typeof lastR!=='undefined')?lastR:null; if(sl&&R&&R.segs&&sl.d&&vbGunKey(sl.d)===bug){ var sg=R.segs.filter(function(x){ return x.t!=='break'&&x.t!=='lunch'&&x.i===sl.i; })[0];
-          if(sg){ var d0=new Date(sl.d); d0.setHours(0,0,0,0); var bas=d0.getTime()+sg.a*1000, mk=0; try{ var ve=vbGet().filter(function(x){ return x.tarih===bug&&x.gi==e.gi&&x.k===e.k&&x.idx==e.idx; }); if(ve.length) mk=Math.max.apply(null,ve.map(function(x){ return +x.isl||+x.ts||0; })); }catch(_){}
-            if(!mk){ var z=oku('zstd_bs_ts_dk_ilr',{})[key]; if(z&&z.t>1&&gunStr(z.t)===bug) mk=z.t; }
-            var onceki=R.segs.some(function(x){ if(x.t==='break'||x.t==='lunch'||x.a>=sg.a) return false; var c0=cellOn(sl.d,x.i); return c0&&c0.c===cls&&vbDersKs(c0.s,sl.d).indexOf(e.k)>=0&&(!mk||mk>=d0.getTime()+x.a*1000); });
-            if(!onceki&&(sl.durum==='sirada'||(mk&&mk<bas))) return Object.assign({},e,{islendi:false}); } } }catch(_){}
+      var t=islTarihi(key,gun);
+      if(!(ilr[e.gi]&&ilr[e.gi][e.k]&&ilr[e.gi][e.k][e.idx])){
+        /* Ders Saati 42: plan zaten sıradaki konuya geçmiş, ama bir önceki konu BUGÜN bu ders başlamadan işaretlenmişse altına not düş */
+        var pk=e.gi+'|'+e.k+'|'+(e.idx-1); if(e.idx>0&&ilr[e.gi]&&ilr[e.gi][e.k]&&ilr[e.gi][e.k][e.idx-1]&&islTarihi(pk,gun)===bug){ var ek0=erkenMi(cls,e.gi,e.k,e.idx-1,pk,bug); if(ek0.erken){ deg=true; return Object.assign({},e,{once:{konu:ek0.konu||'Önceki konu',tarih:bug}}); } }
         return e; }
-      if(!e.sonraki||!e.sonraki.konu) return e;                     /* sıradaki yok (yıl bitti) → olduğu gibi */
-      deg=true; return Object.assign({},e,{idx:(e.sonraki.sira||e.idx+2)-1,sira:e.sonraki.sira||e.sira+1,konu:e.sonraki.konu,islendi:false,asama:e.sonraki.asama||'',rehber:'',akil:'',ozet:'',z:'',e:'',b:'',sonraki:null,ileri:true}); });
-    if(deg){ D=Object.assign({},D,{list:L}); if(!kpDersler._t) kpDersler._t=setTimeout(function(){ kpDersler._t=0; try{ if(typeof dsPlanTazele==='function') dsPlanTazele(true); }catch(e){} },3000); }
+      var erken=false; if(t&&t>=bug){ erken=erkenMi(cls,e.gi,e.k,e.idx,key,bug).erken; if(!erken){ if(!e.islendi){ deg=true; return Object.assign({},e,{islendi:true}); } return e; } } /* bu derste işlendi → kart da ✅ (başka cihazdan gelse bile) */      /* bugün bu derste işlendi → aynen (✅) */
+      var once={konu:e.konu,tarih:t||''};
+      if(!e.sonraki||!e.sonraki.konu){ deg=true; return Object.assign({},e,{islendi:false,once:once}); }   /* sıradaki yok (yıl bitti) → olduğu gibi, notla */
+      deg=true; tazele=true; return Object.assign({},e,{idx:(e.sonraki.sira||e.idx+2)-1,sira:e.sonraki.sira||e.sira+1,konu:e.sonraki.konu,islendi:false,asama:e.sonraki.asama||'',rehber:'',akil:'',ozet:'',z:'',e:'',b:'',sonraki:null,ileri:true,once:once}); });
+    if(deg){ D=Object.assign({},D,{list:L}); if(tazele&&!kpDersler._t) kpDersler._t=setTimeout(function(){ kpDersler._t=0; try{ if(typeof dsPlanTazele==='function') dsPlanTazele(true); }catch(e){} },3000); }
   }catch(e){} return D; };
 }
 try{ window.__dsKpDersler=function(c){ return kpDersler(c); }; }catch(e){}
@@ -4404,7 +4410,7 @@ kpCiz=function(){ _kpCizV9.apply(this,arguments); try{ kpV9Ekle(); }catch(e){ tr
   if((b=e.target.closest('[data-dsec]'))){ kpDsecYap(cls,b.dataset.dsec); return; }
   if((b=e.target.closest('[data-vbt]'))){ var D=kpDersler(cls); if(!D) return; vbTercihSet(D.list[0].gi,b.dataset.vbt); toast({sor:'❓ Her seferinde sorulacak',gunluk:'📤 '+cls+': işledim deyince günlük gönderim açılır',hafta:'🗓️ '+cls+': işlenenler haftalık özete bırakılır'}[b.dataset.vbt]); kpCiz(); return; }
   if((b=e.target.closest('[data-vbac]'))){ var D2=kpDersler(cls); var d=D2&&D2.list[+b.dataset.vbac]; if(!d) return; var en=vbBul(d.gi,d.k,d.idx);
-    if(!en) en=vbKaydet({tarih:vbGunKey(),gi:d.gi,k:d.k,idx:d.idx,konu:d.konu,akil:d.akil||d.ozet||'',cls:cls,kaynak:'tahta'}); vbAc(cls,d.gi,en.tarih); return; }
+    if(!en) en=vbKaydet({tarih:vbGunKey(),gi:d.gi,k:d.k,idx:d.idx,konu:d.konu,akil:d.akil||d.ozet||'',cls:cls,kaynak:'kart'}); vbAc(cls,d.gi,en.tarih); return; }
   if((b=e.target.closest('[data-ksbas]'))){ kpKapat(); ksElle(cls); return; } }); })();
 
 /* ---------- Canlı kart: hangi ders + ✅ İşledim kısayolu ---------- */
@@ -4415,6 +4421,9 @@ kpGuncelle=function(r){ _kpGuncelleV9(r); var el=$('konuKart'); if(!el||el.class
   /* aynı saatte ikinci ders (örn. Satranç ve Akıl-Zekâ): konusu da kartta */
   var ek=el.querySelector('.kk-ek'); if(L.length>1){ var et=L.slice(1).map(function(x){ var A=VB_AD[x.k]||VB_AD.genel; return '+ '+A[1]+' '+A[0]+': '+kpKonuSade(x.konu)+(x.islendi?' ✅':''); }).join(' · ');
     if(!ek){ ek=document.createElement('span'); ek.className='kk-ek'; var kn=el.querySelector('.kk-konu'); if(kn&&kn.nextSibling) el.insertBefore(ek,kn.nextSibling); else el.appendChild(ek); } if(ek.textContent!==et) ek.textContent=et; } else if(ek) ek.remove();
+  /* Ders Saati 42: konu daha önce işlendiyse alt satırda yazar; İşledim sıradaki konuyu işaretler (aynı konu iki kez işlenmez) */
+  var onY=L.map(dsOnceYazi).filter(Boolean), oe=el.querySelector('.kk-once'), ot=onY.length?'🔁 Daha önce işlendi: '+onY.join(' · ')+(L.some(function(x){ return x.ileri||(x.once&&x.once.konu!==x.konu); })?' → sıradaki konu geldi':''):'';
+  if(ot){ if(!oe){ oe=document.createElement('span'); oe.className='kk-once'; oe.style.cssText='display:block;margin:.3em 0;padding:.25em .6em;border-radius:.6em;background:rgba(56,189,248,.22);color:#e0f2fe;font-weight:800;font-size:.85em'; var kn2=el.querySelector('.kk-konu'); if(kn2&&kn2.nextSibling) el.insertBefore(oe,kn2.nextSibling); else el.appendChild(oe); } if(oe.textContent!==ot) oe.textContent=ot; } else if(oe) oe.remove();
   var hep=L.every(function(x){ return x.islendi; }), gitti=hep&&L.every(function(x){ var e=vbBul(x.gi,x.k,x.idx); return e&&e.gon; });
   var txt=hep?(gitti?'✅ İşlendi · 📨 velilere gitti':'✅ İşlendi · 📨 veliye bilgi'):(L.length>1?'✅ İkisini de işledim → veliye bilgi':'✅ İşledim → veliye bilgi'), pl=el.querySelector('.kk-isle');
   if(!pl){ pl=document.createElement('span'); pl.className='kk-isle'; el.appendChild(pl); }
@@ -4427,7 +4436,7 @@ function kpIsledimCoklu(cls,items){ var bek=items.filter(function(x){ return !x[
 (function(){ var el=$('konuKart'); if(!el) return; el.addEventListener('click',function(e){ var p=e.target.closest('.kk-isle'); if(!p) return; e.preventDefault(); e.stopImmediatePropagation();
   if(p.classList.contains('kk-plan')){ try{ dsPlanDugme(); }catch(_){} return; } /* v21: Ders Planı düğmesi de .kk-isle sınıfında; bu yakalayıcı onu yutuyordu — kart düğmesi hiç çalışmıyordu */
   var cls=p.dataset.c, it=[]; try{ it=JSON.parse(p.dataset.it||'[]'); }catch(_){} if(!it.length) return;
-  if(p.dataset.ok){ var x=it[0], en=vbBul(x[0],x[1],x[2]); if(!en){ var d=vbDersBul(cls,x[0],x[1],x[2]); en=vbKaydet({tarih:vbGunKey(),gi:x[0],k:x[1],idx:x[2],konu:d?d.konu:'',akil:d?(d.akil||d.ozet||''):'',cls:cls,kaynak:'tahta'}); } vbAc(cls,x[0],en.tarih); }
+  if(p.dataset.ok){ var x=it[0], en=vbBul(x[0],x[1],x[2]); if(!en){ var d=vbDersBul(cls,x[0],x[1],x[2]); en=vbKaydet({tarih:vbGunKey(),gi:x[0],k:x[1],idx:x[2],konu:d?d.konu:'',akil:d?(d.akil||d.ozet||''):'',cls:cls,kaynak:'kart'}); } vbAc(cls,x[0],en.tarih); }
   else kpIsledimCoklu(cls,it); },true); })();
 
 /* ---------- 👋 Derse girişte isimlerle karşılama ---------- */
@@ -4599,6 +4608,7 @@ renderTimeline=function(r){ _renderTimelineV10(r); try{ var date=r.wd<=4?r.d:add
 /* ===== Sürüm 30 (7 Aralık 2026, Barış: "derslerin üstüne ders adını yaz, her dersin altında İşledim olsun") =====
    Alt şeritte her dersin ÜSTÜNDE ders adı (Robotik · YZ · Satranç…), ALTINDA kendi "✅ İşledim" düğmesi.
    Düğme, kartın İşledim'iyle aynı işi yapar (aynı sınıf + aynı ders türü → sıradaki konu işlendi + veliye bilgi). İşlenmişse "✅ İşlendi", dokununca veli kartı açılır. */
+function dsOnceYazi(x){ try{ var o=x&&x.once; if(!o||!o.konu) return ''; var t=String(o.tarih||''), y=''; if(t){ var bg=vbGunKey(); y=t===bg?'bugün':new Date(t+'T12:00:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long'}); } return String(o.konu).replace(/\s·\s(Keşfet|Uygula|Üret & Paylaş|Keşfediyoruz|Oynuyoruz|Üretiyoruz)$/,'')+(y?' ('+y+')':''); }catch(e){ return ''; } }
 function dsSeritDersleri(cls,ks){ try{ var D=kpDersler(cls); if(!D||!D.list) return []; var out=[]; ks.forEach(function(k){ for(var j=0;j<D.list.length;j++){ var x=D.list[j]; if(x.k===k){ out.push(x); break; } } }); return out; }catch(e){ return []; } }
 var _renderTimelineV30=renderTimeline;
 /* Bugün İşledim denmiş dersler: VB günlüğünden (kart, şerit ya da Ders Planı — hangisinden işaretlendiyse) */
@@ -4624,6 +4634,7 @@ renderTimeline=function(r){ _renderTimelineV30(r); try{ var today=r.wd<=4, date=
       b.className='tl-isle ok'; b.textContent=gitti?'✅ İşlendi · 📨':'✅ İşlendi'; b.dataset.ok='1'; b.dataset.gi=en.gi; b.dataset.tarih=en.tarih;
       b.setAttribute('aria-label',c.c+' '+(sg.i+1)+'. ders işlendi'+(gitti?', velilere gitti':'')+' — veli kartını aç'); ch.classList.add('islendi'); }
     else { var L=dsSeritDersleri(c.c,ks); if(!L.length) return;
+      var on=L.map(dsOnceYazi).filter(Boolean); if(on.length){ var oe=document.createElement('span'); oe.className='tl-once'; oe.textContent='🔁 Daha önce işlendi'; oe.title='Daha önce işlendi: '+on.join(' · ')+' — İşledim sıradaki konuyu işaretler'; ch.appendChild(oe); } /* Ders Saati 42 */
       b.className='tl-isle'+(gelecek?' sonra':''); b.textContent='☐ İşledim'; b.dataset.it=JSON.stringify(L.map(function(x){ return [x.gi,x.k,x.idx,0]; }));
       b.setAttribute('aria-label',c.c+' '+(sg.i+1)+'. ders: işledim olarak işaretle ve veliye bilgi ver'); }
     ch.appendChild(b); });
@@ -4642,6 +4653,7 @@ renderTimeline=function(r){ _renderTimelineV30(r); try{ var today=r.wd<=4, date=
   '#tl .chip.empty.bos-simdi b{font-size:3vh}'+
   '#tl .chip.empty.bos-simdi em{opacity:1;font-weight:900}'+
   '#tl .chip.empty.bos-simdi::after{background:#5eead4}'+
+  '#tl .chip .tl-once{display:block;margin-top:.4vh;border-radius:.8vh;padding:.3vh .2vw;font-weight:800;font-size:1.25vh;line-height:1.1;background:rgba(56,189,248,.28);color:#e0f2fe}'+
   '#tl .chip.past:not(.islendi){opacity:.55}'+
   '#tl .chip.past:not(.islendi) .tl-isle{background:#f59e0b;color:#111;animation:tlNabiz 2s ease-in-out infinite}'+
   '@keyframes tlNabiz{50%{filter:brightness(1.25)}}';
@@ -7862,7 +7874,7 @@ window.HAYAT_KOPRU={"surum":1,"tarih":"2026-12-02","temalar":{"tablet":{"ad":"Ta
   try{ if(window.ZSTD_AYAR){ window.ZSTD_AYAR.surum='38'; window.ZSTD_AYAR.yenilikler=(window.ZSTD_AYAR.yenilikler||[]).concat(['📱 Pazar (ve dersin olmayan günler) 15:00’ten sonra Ders Saati’ni telefondan bir kez açmak yeterli: ertesi günün veli hatırlatması arka planda hazırlanır','📬 Üstte “Hatırlatma” düğmesi: bekleyen ve velilerdeki ders günü hatırlatmalarını gör, metni düzenle, saatini değiştir, hemen aç ya da iptal et','🩹 “İşledim → veliye bilgi” artık “404 sayfa bulunamadı”ya düşmez: Ders Programım her zaman doğru adresten açılır','↩️ “✅ İşledim” yine eskisi gibi Ders Programım’ı açar (o sınıf, o hafta): önizle, istediğin dersi seç, gönder','ℹ️ Esnek plan cümlesi seçilince tam hâli hemen altta görünür; cümleler konunun adını kendisi yazar; 🧩 Önce temel beceri (ör. taşları doğru dizme) ve ✍️ kendi cümlen için kutu','ℹ️ Veliye bilgi ön izlemesinde “Bugün işlenen, planlanan ders değil mi?” — 5 hazır esnek plan cümlesi + ✍️ Kendim yazayım; dokun → eklenir, tekrar dokun → çıkar','✅ İşlediğin ders şeritte sönük + yeşil ✓ ve tek “✅ İşlendi” düğmesiyle görünür (kart, şerit ya da Ders Planı’ndan işaretlenmiş olsun)','☕ Boş ders saatinde o kutu renklenir, kaç dakika kaldığını ve dolan çubuğu gösterir','📌 Alt şeritte her dersin üstünde ders adı (Robotik · YZ · Satranç + Akıl), altında kendi ✅ İşledim düğmesi; geçmiş ama işlenmemiş ders turuncu yanıp söner','☁️ Son ders bitince tahta, yarının veli hatırlatmasını arka planda kendisi hazırlar (18:45’te açılır); Ders Planı’nı açmana gerek yok','🛡️ Güncel nöbet çizelgesi: Pazartesi 3. Kat, Çarşamba Arka Bahçe (Perşembe nöbeti yok); Saatler panelinde günün nöbeti de yazıyor','🕘 Ders saatleri: üstte “Saatler” düğmesi (S) — kaçıncı ders kaçta, şu an ve sıradaki ders büyük yazıyla, gün gün','🗓️ 03.12.2026 programı yüklendi (Pzt 3. ders 5A · Salı 2. ders Ana Sınıfı B · Salı 7. ders 1A · Salı 8. ders 5A · Cuma 8. ders boş)','⏱️ Alt şeritte bitiş saati de yazıyor (13:40–14:20)','📱 Telefonda konu kartı artık ekrandan taşmıyor']); } }catch(x){}
   try{ if(window.ZSTD_AYAR){ window.ZSTD_AYAR.surum='39'; window.ZSTD_AYAR.yenilikler=(window.ZSTD_AYAR.yenilikler||[]).concat(['🧠 Yapay Zekâ derslerinin yeni üniteleri (Derslerimde Yapay Zekâ, ChatGPT · Gemini · Claude, İyi soru sormak…) için “Dersin özü” ve Hayata Köprü eklendi','🌅 Sabah 05:30–08:30 açılınca dünkü hatırlatma kaçtıysa telafi eder; 21:30’dan sonra hatırlatma hazırlamaz']); } }catch(e){}
   try{ if(window.ZSTD_AYAR){ window.ZSTD_AYAR.surum='40'; window.ZSTD_AYAR.yenilikler=(window.ZSTD_AYAR.yenilikler||[]).concat(['💻 Bilgisayar, tablet ve akıllı tahta kullanımı ünitesinin “Dersin özü” ve Hayata Köprü bağlantısı eklendi']); } }catch(e){}
-  try{ if(window.ZSTD_AYAR){ window.ZSTD_AYAR.surum='41'; window.ZSTD_AYAR.yenilikler=(window.ZSTD_AYAR.yenilikler||[]).concat(['✅ Alt şeritte bir ders yalnız o ders başladıktan sonra “İşledim” denince İşlendi görünür; başlamamış dersler asla işlendi görünmez','⏳ Henüz başlamamış dersin “İşledim”i uyarır, işaretlemez']); } }catch(e){}
+  try{ if(window.ZSTD_AYAR){ window.ZSTD_AYAR.surum='42'; window.ZSTD_AYAR.yenilikler=(window.ZSTD_AYAR.yenilikler||[]).concat(['🔁 Daha önce işlenen konu “Daha önce işlendi” diye yazar; İşledim sıradaki konuyu işaretler, aynı konu iki kez işlenmez','✅ Alt şeritte bir ders yalnız o ders başladıktan sonra “İşledim” denince İşlendi görünür; başlamamış dersler asla işlendi görünmez','⏳ Henüz başlamamış dersin “İşledim”i uyarır, işaretlemez']); } }catch(e){}
 })();
 </script>
 <script id="esnekNotModul">
